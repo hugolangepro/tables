@@ -17,16 +17,16 @@
 <style>
 :root{ /* Épuré : fond uni, police système, une seule couleur d'accent. Rien à l'écran qui ne serve pas. */
   color-scheme:light;
-  --bg:#fff; --text:#1d1d1f; --muted:#6e6e73; --fill:#e9e9eb; --accent:#0071e3; --ok:#248a3d; --bad:#d70015; --on:#34c759;
+  --bg:#fff; --text:#1d1d1f; --muted:#6e6e73; --fill:#e9e9eb; --accent:#0071e3; --ok:#248a3d; --bad:#d70015; --on:#34c759; --warn:#ff9500;
 }
 @media (prefers-color-scheme:dark){:root{color-scheme:dark;
-  --bg:#000; --text:#f5f5f7; --muted:#98989d; --fill:#2c2c2e; --accent:#0a84ff; --ok:#30d158; --bad:#ff453a; --on:#30d158}}
+  --bg:#000; --text:#f5f5f7; --muted:#98989d; --fill:#2c2c2e; --accent:#0a84ff; --ok:#30d158; --bad:#ff453a; --on:#30d158; --warn:#ff9f0a}}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--text);
   font:17px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;
   -webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none;
   -webkit-touch-callout:none;touch-action:manipulation;overscroll-behavior:none}
-main{box-sizing:border-box;max-width:440px;height:100%;margin:0 auto;display:flex;flex-direction:column;
+main{box-sizing:border-box;max-width:440px;min-height:100%;margin:0 auto;display:flex;flex-direction:column;
   padding:calc(env(safe-area-inset-top) + 20px) 24px max(24px,env(safe-area-inset-bottom))}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
@@ -34,8 +34,20 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;touch-actio
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* ── Réglages ── */
-h1{margin:0 0 36px;font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
-.field{margin-bottom:26px}
+h1{margin:0 0 22px;font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+/* La table : la zone choisie est encadrée, chaque case montre où en est la multiplication. */
+.grid{display:grid;grid-template-columns:16px repeat(12,1fr);gap:2px;width:min(100%,36vh);margin:0 auto}
+.grid .h{font-size:10px;line-height:1;color:var(--muted);display:grid;place-items:center;font-variant-numeric:tabular-nums}
+.grid .h.on{color:var(--text);font-weight:700}
+.c{aspect-ratio:1;border-radius:3px;background:var(--fill);opacity:.5}
+.c.in{opacity:1}
+.c.l1{background:var(--warn);border-radius:50%}
+.c.l2{background:var(--on)}
+.sel{border:2px solid var(--accent);border-radius:7px;margin:-4px;pointer-events:none}
+.legend{display:flex;justify-content:center;gap:14px;margin:12px 0 22px;padding:0;list-style:none;font-size:12px;color:var(--muted)}
+.legend li{display:flex;align-items:center;gap:5px}
+.legend .c{width:9px;opacity:1}
+.field{margin-bottom:18px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .row output{color:var(--muted);font-variant-numeric:tabular-nums}
 .range{position:relative;height:44px;margin-top:2px;touch-action:pan-y;cursor:pointer}
@@ -49,12 +61,13 @@ h1{margin:0 0 36px;font-size:34px;font-weight:700;letter-spacing:-.02em;line-hei
   box-shadow:0 2px 5px rgba(0,0,0,.22);transition:transform .2s}
 .switch:checked{background:var(--on)}
 .switch:checked::after{transform:translateX(20px)}
-footer{margin-top:auto}
+footer{margin-top:auto;padding-top:24px}
 .last{margin:0 0 16px;text-align:center;font-size:13px;line-height:1.5;color:var(--muted);font-variant-numeric:tabular-nums}
 #start{width:100%;height:52px;border-radius:14px;background:var(--accent);color:#fff;font-weight:600}
 #start:active{opacity:.7}
 
 /* ── Séance ── */
+#play{height:100%}
 .bar{display:flex;align-items:center;justify-content:space-between}
 #quit{width:32px;height:32px;border-radius:50%;background:var(--fill);color:var(--muted);display:grid;place-items:center}
 #quit:active{opacity:.6}
@@ -78,6 +91,13 @@ footer{margin-top:auto}
 
 <main id="home">
   <h1>Tables</h1>
+
+  <div class="grid" id="grid" role="img"></div>
+  <ul class="legend">
+    <li><i class="c"></i>pas encore vu</li>
+    <li><i class="c l1"></i>à consolider</li>
+    <li><i class="c l2"></i>acquis</li>
+  </ul>
 
   <section class="field">
     <div class="row"><span id="a-name">Premier nombre</span><output id="a-val">6 – 9</output></div>
@@ -151,6 +171,35 @@ let sess = null, cur = null, buf = '', lock = false, t0 = 0, timer = 0;
 
 const key = (a, b) => a <= b ? a + 'x' + b : b + 'x' + a;
 const sec = ms => (ms / 1000).toFixed(1).replace('.', ',') + ' s';
+// 0 = pas encore vu, 1 = à consolider, 2 = acquis (3 réponses justes de suite en moins de 3 s)
+const level = k => { const s = stats[k]; return !s || !s.n ? 0 : s.run >= 3 ? 2 : 1; };
+
+/* ── La table : zone choisie et progression ── */
+const grid = $('grid'), cells = {}, hRow = {}, hCol = {};
+let sel;
+function buildGrid() {
+  const add = (text, row, col, cls) => {
+    const e = document.createElement('span');
+    e.className = cls; e.textContent = text; e.style.gridArea = row + ' / ' + col;
+    grid.append(e); return e;
+  };
+  for (let n = 1; n <= MAX; n++) { hCol[n] = add(n, 1, n + 1, 'h'); hRow[n] = add(n, n + 1, 1, 'h'); }
+  for (let a = 1; a <= MAX; a++) for (let b = 1; b <= MAX; b++) cells[a + '_' + b] = add('', a + 1, b + 1, 'c');
+  sel = document.createElement('span'); sel.className = 'sel'; grid.append(sel);
+}
+function paintGrid() {
+  const [a0, a1] = cfg.a, [b0, b1] = cfg.b;
+  for (let a = 1; a <= MAX; a++) for (let b = 1; b <= MAX; b++) {
+    const inside = a >= a0 && a <= a1 && b >= b0 && b <= b1, l = level(key(a, b));
+    cells[a + '_' + b].className = 'c' + (l ? ' l' + l : '') + (inside ? ' in' : '');
+  }
+  for (let n = 1; n <= MAX; n++) {
+    hRow[n].className = 'h' + (n >= a0 && n <= a1 ? ' on' : '');
+    hCol[n].className = 'h' + (n >= b0 && n <= b1 ? ' on' : '');
+  }
+  sel.style.gridArea = (a0 + 1) + ' / ' + (b0 + 1) + ' / ' + (a1 + 2) + ' / ' + (b1 + 2);
+  grid.setAttribute('aria-label', 'Zone choisie : premier nombre de ' + a0 + ' à ' + a1 + ', deuxième nombre de ' + b0 + ' à ' + b1);
+}
 
 /* ── Réglages : deux curseurs à deux pouces ── */
 const ranges = {};
@@ -201,6 +250,7 @@ function paint() {
     $(k + '-val').textContent = lo === hi ? String(lo) : lo + ' – ' + hi;
   }
   $('swap').checked = cfg.swap;
+  paintGrid();
   store.set('tables.cfg', cfg);
 }
 function paintLast() {
@@ -307,7 +357,7 @@ function boot() {
   if (c) cfg = { a: clampRange(c.a), b: clampRange(c.b), swap: c.swap !== false };
   stats = store.get('tables.stats', {}) || {};
   last = store.get('tables.last', null);
-  paint(); paintLast();
+  buildGrid(); paint(); paintLast();
 }
 boot();
 // Hors ligne : le service worker met l'appli en cache dès la première visite.
