@@ -1,13 +1,11 @@
 // Service worker : garde l'appli en cache pour qu'elle s'ouvre sans réseau.
 // Stratégie : on répond tout de suite depuis le cache, et on rafraîchit le cache
 // en arrière-plan quand il y a du réseau. Une mise à jour apparaît donc au lancement suivant.
-const CACHE = 'tables-v1';
+const CACHE = 'tables-v2';
 const ASSETS = [
   './',
   'index.html',
   'manifest.webmanifest',
-  'fonts/bricolage-grotesque.woff2',
-  'fonts/playwrite-fr-moderne.woff2',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
@@ -15,7 +13,12 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
+  // cache: 'reload' : on prend la version du serveur, pas une copie du cache HTTP du navigateur.
+  event.waitUntil(
+    caches.open(CACHE)
+      .then(cache => cache.addAll(ASSETS.map(url => new Request(url, { cache: 'reload' }))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', event => {

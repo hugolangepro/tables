@@ -12,198 +12,129 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tables">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#f6f7fc" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0f1430" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <style>
-@font-face{font-family:"Bricolage Grotesque";src:url(fonts/bricolage-grotesque.woff2) format("woff2");font-weight:200 800;font-display:swap}
-@font-face{font-family:"Playwrite FR Moderne";src:url(fonts/playwrite-fr-moderne.woff2) format("woff2");font-weight:100 400;font-display:swap}
-:root{ /* Cahier à grands carreaux : encre bleue, titre souligné en rouge, corrections au stylo rouge. Une colonne, pavé numérique en bas. */
-  --paper:#f6f7fc; --card:#ffffff; --ink:#1c2b8c; --ink-soft:#5d68a3; --rule:#aab5ea; --margin:#e4607b;
-  --ok:#1c8748; --bad:#cf2742; --warn:#c98a12;
-  --rule-1:color-mix(in srgb,var(--rule) 22%,transparent); --rule-2:color-mix(in srgb,var(--rule) 55%,transparent);
-  --cell:color-mix(in srgb,var(--rule) 40%,var(--card));
-  --display:"Playwrite FR Moderne","Snell Roundhand",cursive; --body:"Bricolage Grotesque",ui-rounded,system-ui,sans-serif;
+:root{ /* Épuré : fond uni, police système, une seule couleur d'accent. Rien à l'écran qui ne serve pas. */
+  color-scheme:light;
+  --bg:#fff; --text:#1d1d1f; --muted:#6e6e73; --fill:#e9e9eb; --accent:#0071e3; --ok:#248a3d; --bad:#d70015; --on:#34c759;
 }
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;
-  --paper:#0f1430; --card:#1a2147; --ink:#e3e7ff; --ink-soft:#9aa4d8; --rule:#5b67b5; --margin:#b0485f; --ok:#58cf8a; --bad:#ff7389; --warn:#f0b54a}}
-:root[data-theme="dark"]{color-scheme:dark;
-  --paper:#0f1430; --card:#1a2147; --ink:#e3e7ff; --ink-soft:#9aa4d8; --rule:#5b67b5; --margin:#b0485f; --ok:#58cf8a; --bad:#ff7389; --warn:#f0b54a}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;
+  --bg:#000; --text:#f5f5f7; --muted:#98989d; --fill:#2c2c2e; --accent:#0a84ff; --ok:#30d158; --bad:#ff453a; --on:#30d158}}
 html,body{height:100%}
-body{margin:0;color:var(--ink);font:16px/1.45 var(--body);-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;overscroll-behavior:none;
-  background:linear-gradient(var(--margin),var(--margin)) 14px 0/1px 100% repeat-y,
-    repeating-linear-gradient(0deg,var(--rule-2) 0 1px,transparent 1px 32px),
-    repeating-linear-gradient(90deg,var(--rule-2) 0 1px,transparent 1px 32px),
-    repeating-linear-gradient(0deg,var(--rule-1) 0 1px,transparent 1px 8px),var(--paper)}
-main{box-sizing:border-box;max-width:440px;margin:0 auto;padding:0 16px 0 28px}
-button{font:inherit;color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
-:focus-visible{outline:3px solid var(--margin);outline-offset:2px}
+body{margin:0;background:var(--bg);color:var(--text);
+  font:17px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none;
+  -webkit-touch-callout:none;touch-action:manipulation;overscroll-behavior:none}
+main{box-sizing:border-box;max-width:440px;height:100%;margin:0 auto;display:flex;flex-direction:column;
+  padding:calc(env(safe-area-inset-top) + 20px) 24px max(24px,env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ── Réglages ── */
+h1{margin:0 0 36px;font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.field{margin-bottom:26px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.row output{color:var(--muted);font-variant-numeric:tabular-nums}
+.range{position:relative;height:44px;margin-top:2px;touch-action:pan-y;cursor:pointer}
+.track{position:absolute;left:0;right:0;top:20px;height:4px;border-radius:2px;background:var(--fill)}
+.fill{position:absolute;top:0;bottom:0;border-radius:2px;background:var(--accent)}
+.thumb{position:absolute;top:8px;width:28px;height:28px;border-radius:50%;background:#fff;
+  box-shadow:0 0 0 .5px rgba(0,0,0,.1),0 2px 6px rgba(0,0,0,.22)}
+.switch{-webkit-appearance:none;appearance:none;flex:none;position:relative;width:51px;height:31px;margin:0;border-radius:999px;
+  background:var(--fill);transition:background .2s;cursor:pointer}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;
+  box-shadow:0 2px 5px rgba(0,0,0,.22);transition:transform .2s}
+.switch:checked{background:var(--on)}
+.switch:checked::after{transform:translateX(20px)}
+footer{margin-top:auto}
+.last{margin:0 0 16px;text-align:center;font-size:13px;line-height:1.5;color:var(--muted);font-variant-numeric:tabular-nums}
+#start{width:100%;height:52px;border-radius:14px;background:var(--accent);color:#fff;font-weight:600}
+#start:active{opacity:.7}
+
+/* ── Séance ── */
+.bar{display:flex;align-items:center;justify-content:space-between}
+#quit{width:32px;height:32px;border-radius:50%;background:var(--fill);color:var(--muted);display:grid;place-items:center}
+#quit:active{opacity:.6}
+.score{font-size:15px;color:var(--muted);font-variant-numeric:tabular-nums}
+.q{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+#q-text{font-size:clamp(60px,21vw,112px);font-weight:600;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+#q-text i{font-style:normal;font-weight:300;color:var(--muted);margin:0 .14em}
+.ans{height:1.15em;font-size:clamp(48px,16vw,88px);font-weight:600;letter-spacing:-.02em;line-height:1.15;color:var(--accent);font-variant-numeric:tabular-nums}
+.ans.ok{color:var(--ok)}
+.ans.bad{color:var(--bad)}
+.pad{--k:min(78px,21vw,10.5vh);display:grid;grid-template-columns:repeat(3,var(--k));justify-content:center;
+  gap:calc(var(--k)*.19) calc(var(--k)*.32)}
+.pad button{width:var(--k);height:var(--k);border-radius:50%;background:var(--fill);font-size:calc(var(--k)*.42);
+  font-variant-numeric:tabular-nums;display:grid;place-items:center}
+.pad button:active{filter:brightness(.82)}
+.pad .aux{background:none;font-size:16px;color:var(--muted)}
+.pad .aux:active{filter:none;opacity:.5}
 </style>
 </head>
 <body>
 
-<!-- ───────── Réglages ───────── -->
 <main id="home">
-<style>
-#home{min-height:100%;display:flex;flex-direction:column;gap:16px;padding-top:calc(14px + env(safe-area-inset-top))}
-.date{margin:0;font:300 13px/1.2 var(--display);color:var(--ink-soft);text-align:right;min-height:16px}
-h1{margin:0;font:400 32px/1.5 var(--display);text-decoration:underline;text-decoration-color:var(--bad);text-decoration-thickness:2px;text-underline-offset:9px}
-.lead{margin:6px 0 0;color:var(--ink-soft);max-width:34ch}
-</style>
-<header>
-  <p class="date" id="date"></p>
   <h1>Tables</h1>
-  <p class="lead">Choisis la zone à travailler, puis réponds le plus vite possible.</p>
-</header>
 
-<style>
-.grid{display:grid;grid-template-columns:18px repeat(12,1fr);gap:2px;max-width:280px}
-.grid .h{font-size:11px;line-height:1;color:var(--ink-soft);display:grid;place-items:center;font-variant-numeric:tabular-nums}
-.grid .h.on{color:var(--ink);font-weight:800}
-.c{aspect-ratio:1;border-radius:3px;background:var(--cell);opacity:.55}
-.c.in{opacity:1}
-.c.l1{background:var(--warn);border-radius:50%}
-.c.l2{background:var(--ok)}
-.sel{border:2.5px solid var(--ink);border-radius:7px;margin:-4px;pointer-events:none}
-.legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin:12px 0 0;padding:0;list-style:none;font-size:13px;color:var(--ink-soft)}
-.legend li{display:flex;align-items:center;gap:6px}
-.legend .c{width:11px;opacity:1}
-.legend small{flex-basis:100%;font-size:12px}
-</style>
-<section aria-label="La table, la zone choisie et ta progression">
-  <div class="grid" id="grid" role="img"></div>
-  <ul class="legend">
-    <li><i class="c"></i>pas encore vu</li>
-    <li><i class="c l1"></i>à consolider</li>
-    <li><i class="c l2"></i>acquis</li>
-    <li><small>Acquis : 3 réponses justes de suite, chacune en moins de 3 secondes.</small></li>
-  </ul>
-</section>
-
-<style>
-.ranges{display:flex;flex-direction:column;gap:14px}
-.range-name{display:block;font-weight:700;margin-bottom:6px}
-.range-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:var(--ink-soft)}
-.st{width:44px;height:44px;border:1.5px solid var(--ink);border-radius:12px;background:var(--card);font-size:24px;font-weight:500;line-height:1;padding:0}
-.st:active{background:var(--ink);color:var(--paper)}
-.range-ctl output{min-width:30px;text-align:center;font-size:22px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
-</style>
-<section class="ranges" aria-label="Intervalles de travail">
-  <div role="group" aria-labelledby="name-a">
-    <span class="range-name" id="name-a">Premier nombre</span>
-    <div class="range-ctl">
-      <span>de</span>
-      <button class="st" type="button" data-k="a" data-i="0" data-d="-1" aria-label="Premier nombre, minimum, moins un">−</button>
-      <output id="a0">6</output>
-      <button class="st" type="button" data-k="a" data-i="0" data-d="1" aria-label="Premier nombre, minimum, plus un">+</button>
-      <span>à</span>
-      <button class="st" type="button" data-k="a" data-i="1" data-d="-1" aria-label="Premier nombre, maximum, moins un">−</button>
-      <output id="a1">9</output>
-      <button class="st" type="button" data-k="a" data-i="1" data-d="1" aria-label="Premier nombre, maximum, plus un">+</button>
+  <section class="field">
+    <div class="row"><span id="a-name">Premier nombre</span><output id="a-val">6 – 9</output></div>
+    <div class="range" data-k="a">
+      <div class="track"><div class="fill"></div></div>
+      <span class="thumb" role="slider" tabindex="0" aria-label="Premier nombre, minimum" aria-valuemin="1" aria-valuemax="12"></span>
+      <span class="thumb" role="slider" tabindex="0" aria-label="Premier nombre, maximum" aria-valuemin="1" aria-valuemax="12"></span>
     </div>
-  </div>
-  <div role="group" aria-labelledby="name-b">
-    <span class="range-name" id="name-b">Deuxième nombre</span>
-    <div class="range-ctl">
-      <span>de</span>
-      <button class="st" type="button" data-k="b" data-i="0" data-d="-1" aria-label="Deuxième nombre, minimum, moins un">−</button>
-      <output id="b0">6</output>
-      <button class="st" type="button" data-k="b" data-i="0" data-d="1" aria-label="Deuxième nombre, minimum, plus un">+</button>
-      <span>à</span>
-      <button class="st" type="button" data-k="b" data-i="1" data-d="-1" aria-label="Deuxième nombre, maximum, moins un">−</button>
-      <output id="b1">9</output>
-      <button class="st" type="button" data-k="b" data-i="1" data-d="1" aria-label="Deuxième nombre, maximum, plus un">+</button>
+  </section>
+
+  <section class="field">
+    <div class="row"><span id="b-name">Deuxième nombre</span><output id="b-val">6 – 9</output></div>
+    <div class="range" data-k="b">
+      <div class="track"><div class="fill"></div></div>
+      <span class="thumb" role="slider" tabindex="0" aria-label="Deuxième nombre, minimum" aria-valuemin="1" aria-valuemax="12"></span>
+      <span class="thumb" role="slider" tabindex="0" aria-label="Deuxième nombre, maximum" aria-valuemin="1" aria-valuemax="12"></span>
     </div>
-  </div>
-</section>
+  </section>
 
-<style>
-.presets{display:flex;flex-wrap:wrap;gap:8px}
-.chip{border:1.5px solid var(--rule);border-radius:999px;background:var(--card);padding:8px 14px;font-size:14px;font-weight:600;min-height:40px}
-.chip:active{border-color:var(--ink)}
-.opt{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:15px}
-.opt input{width:22px;height:22px;accent-color:var(--ink);margin:0;flex:none}
-</style>
-<section aria-label="Raccourcis et options">
-  <div class="presets">
-    <button class="chip" type="button" data-a="6,9" data-b="6,9">Les plus dures, 6 à 9</button>
-    <button class="chip" type="button" data-a="2,10" data-b="2,10">Tout, 2 à 10</button>
-    <button class="chip" type="button" data-a="7,7" data-b="2,10">Table de 7</button>
-    <button class="chip" type="button" data-a="8,8" data-b="2,10">Table de 8</button>
-  </div>
-  <label class="opt" for="swap"><input type="checkbox" id="swap" checked> Mélanger l'ordre (7 × 8 et 8 × 7)</label>
-</section>
+  <label class="row" for="swap"><span>Mélanger l'ordre</span><input class="switch" type="checkbox" id="swap" checked></label>
 
-<style>
-.last{background:var(--card);border:1.5px solid var(--rule);border-radius:14px;padding:12px 14px}
-.last h2{margin:0 0 4px;font:400 15px/1.6 var(--display)}
-.last p{margin:0;font-size:15px}
-.last .todo{margin-top:6px;color:var(--bad);font-weight:700}
-.wipe{align-self:flex-start;border:0;background:none;padding:6px 0;font-size:13px;color:var(--ink-soft);text-decoration:underline}
-.startbar{position:sticky;bottom:0;margin-top:auto;padding:14px 0 max(16px,env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--paper) 34%)}
-#start{width:100%;min-height:58px;border:0;border-radius:16px;background:var(--ink);color:var(--paper);font-size:19px;font-weight:800}
-#start span{font-weight:400;opacity:.8;font-size:15px;margin-left:6px}
-#start:active{transform:scale(.985)}
-</style>
-<section class="last" id="last" hidden aria-label="Dernière séance">
-  <h2>Dernière séance</h2>
-  <p id="last-sum"></p>
-  <p class="todo" id="last-todo"></p>
-</section>
-<button class="wipe" id="wipe" type="button">Effacer ma progression</button>
-<div class="startbar">
-  <button id="start" type="button">Commencer <span id="start-n"></span></button>
-</div>
+  <footer>
+    <p class="last" id="last" hidden></p>
+    <button id="start" type="button">Commencer</button>
+  </footer>
 </main>
 
-<!-- ───────── Séance ───────── -->
 <main id="play" hidden>
-<style>
-#play{height:100%;display:flex;flex-direction:column;padding-top:calc(12px + env(safe-area-inset-top));padding-bottom:max(14px,env(safe-area-inset-bottom))}
-.bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
-#quit{border:1.5px solid var(--rule);border-radius:999px;background:var(--card);padding:8px 14px;min-height:40px;font-size:14px;font-weight:600}
-.score{font-size:15px;color:var(--ink-soft);font-variant-numeric:tabular-nums}
-.score b{color:var(--ink);font-weight:800}
-.q{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center}
-#q-text{font-size:clamp(56px,21vw,112px);font-weight:800;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-#q-text i{font-style:normal;font-weight:400;color:var(--ink-soft);margin:0 .12em}
-.ans{min-width:2.6ch;padding:0 .2em;border-bottom:4px solid var(--ink);font-size:clamp(44px,15vw,80px);font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}
-.ans.empty{color:var(--rule)}
-.ans.ok{color:var(--ok);border-color:var(--ok)}
-.ans.bad{color:var(--bad);border-color:var(--bad)}
-.note{margin:6px 0 0;min-height:30px;font:400 17px/1.7 var(--display)}
-.note.ok{color:var(--ok)} .note.bad{color:var(--bad)}
-.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;user-select:none;-webkit-user-select:none}
-.pad button{height:clamp(50px,9.5vh,72px);border:1.5px solid var(--ink);border-radius:14px;background:var(--card);font-size:28px;font-weight:700;padding:0;font-variant-numeric:tabular-nums}
-.pad button:active{background:var(--ink);color:var(--paper)}
-.pad .aux{border-color:var(--rule);font-size:18px;font-weight:600;color:var(--ink-soft)}
-</style>
-<div class="bar">
-  <button id="quit" type="button">← Terminer</button>
-  <div class="score" aria-live="off"><b id="s-ok">0</b> justes sur <b id="s-n">0</b> · série <b id="s-streak">0</b></div>
-</div>
-<div class="q" id="q">
-  <div id="q-text" aria-live="polite"></div>
-  <div class="ans empty" id="q-ans">?</div>
-  <p class="note" id="q-note" aria-live="polite"></p>
-</div>
-<div class="pad" id="pad">
-  <button type="button" data-d="1">1</button><button type="button" data-d="2">2</button><button type="button" data-d="3">3</button>
-  <button type="button" data-d="4">4</button><button type="button" data-d="5">5</button><button type="button" data-d="6">6</button>
-  <button type="button" data-d="7">7</button><button type="button" data-d="8">8</button><button type="button" data-d="9">9</button>
-  <button type="button" class="aux" data-act="del" aria-label="Effacer le dernier chiffre">⌫</button>
-  <button type="button" data-d="0">0</button>
-  <button type="button" class="aux" data-act="skip">Je sèche</button>
-</div>
+  <div class="bar">
+    <button id="quit" type="button" aria-label="Terminer la séance">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg>
+    </button>
+    <div class="score" id="score"></div>
+  </div>
+  <div class="q" id="q">
+    <div id="q-text" aria-live="polite"></div>
+    <div class="ans" id="q-ans" aria-live="polite"></div>
+  </div>
+  <div class="pad" id="pad">
+    <button type="button" data-d="1">1</button><button type="button" data-d="2">2</button><button type="button" data-d="3">3</button>
+    <button type="button" data-d="4">4</button><button type="button" data-d="5">5</button><button type="button" data-d="6">6</button>
+    <button type="button" data-d="7">7</button><button type="button" data-d="8">8</button><button type="button" data-d="9">9</button>
+    <button type="button" class="aux" data-act="skip">Passer</button>
+    <button type="button" data-d="0">0</button>
+    <button type="button" class="aux" data-act="del" aria-label="Effacer le dernier chiffre">
+      <svg width="28" height="22" viewBox="0 0 28 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 1.5h14a3 3 0 0 1 3 3v13a3 3 0 0 1-3 3h-14L1.5 11z"/><path d="M13 7.5l7 7M20 7.5l-7 7"/></svg>
+    </button>
+  </div>
 </main>
 
 <script>
 const MAX = 12;        // la table va de 1 à 12
 const FAST = 3000;     // une réponse « rapide » : moins de 3 s
+const THUMB = 28;      // diamètre d'un pouce de curseur, en pixels
 const $ = id => document.getElementById(id);
 
-// Stockage local : confort uniquement, la page marche sans.
+// Stockage local : la progression reste sur l'appareil, et la page marche sans.
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
@@ -219,70 +150,68 @@ let last = null;       // résumé de la dernière séance
 let sess = null, cur = null, buf = '', lock = false, t0 = 0, timer = 0;
 
 const key = (a, b) => a <= b ? a + 'x' + b : b + 'x' + a;
-const level = k => { const s = stats[k]; return !s || !s.n ? 0 : s.run >= 3 ? 2 : 1; };
 const sec = ms => (ms / 1000).toFixed(1).replace('.', ',') + ' s';
 
-/* ── Réglages ── */
-const grid = $('grid'), cells = {}, hRow = {}, hCol = {};
-let sel;
-function buildGrid() {
-  const add = (text, row, col, cls) => {
-    const e = document.createElement('span');
-    e.className = cls; e.textContent = text; e.style.gridArea = row + ' / ' + col;
-    grid.append(e); return e;
+/* ── Réglages : deux curseurs à deux pouces ── */
+const ranges = {};
+document.querySelectorAll('.range').forEach(el => {
+  const k = el.dataset.k, thumbs = [...el.querySelectorAll('.thumb')];
+  ranges[k] = { fill: el.querySelector('.fill'), thumbs };
+  let active = null;   // 0 = minimum, 1 = maximum, -1 = à décider selon le sens du geste
+  const valueAt = x => {
+    const r = el.getBoundingClientRect();
+    return Math.min(MAX, Math.max(1, Math.round(1 + (x - r.left - THUMB / 2) / (r.width - THUMB) * (MAX - 1))));
   };
-  add('×', 1, 1, 'h');
-  for (let n = 1; n <= MAX; n++) { hCol[n] = add(n, 1, n + 1, 'h'); hRow[n] = add(n, n + 1, 1, 'h'); }
-  for (let a = 1; a <= MAX; a++) for (let b = 1; b <= MAX; b++) cells[a + '_' + b] = add('', a + 1, b + 1, 'c');
-  sel = document.createElement('span'); sel.className = 'sel'; grid.append(sel);
-}
+  const set = (i, v) => {
+    const r = cfg[k].slice();
+    r[i] = Math.min(MAX, Math.max(1, v));
+    if (r[0] > r[1]) r[1 - i] = r[i];          // un pouce pousse l'autre
+    cfg[k] = r; paint();
+  };
+  const move = e => {
+    if (active === null) return;
+    const v = valueAt(e.clientX);
+    if (active === -1) { if (v === cfg[k][0]) return; active = v < cfg[k][0] ? 0 : 1; }
+    set(active, v);
+  };
+  el.addEventListener('pointerdown', e => {
+    const v = valueAt(e.clientX), [lo, hi] = cfg[k], dLo = Math.abs(v - lo), dHi = Math.abs(v - hi);
+    active = dLo < dHi ? 0 : dHi < dLo ? 1 : lo === hi ? (v === lo ? -1 : v < lo ? 0 : 1) : 0;
+    try { el.setPointerCapture(e.pointerId); } catch {}
+    move(e);
+  });
+  el.addEventListener('pointermove', move);
+  for (const t of ['pointerup', 'pointercancel']) el.addEventListener(t, () => { active = null; });
+  thumbs.forEach((thumb, i) => thumb.addEventListener('keydown', e => {
+    const d = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key];
+    if (d) { e.preventDefault(); set(i, cfg[k][i] + d); }
+  }));
+});
 function paint() {
-  const [a0, a1] = cfg.a, [b0, b1] = cfg.b;
-  for (let a = 1; a <= MAX; a++) for (let b = 1; b <= MAX; b++) {
-    const inside = a >= a0 && a <= a1 && b >= b0 && b <= b1, l = level(key(a, b));
-    cells[a + '_' + b].className = 'c' + (l ? ' l' + l : '') + (inside ? ' in' : '');
+  const f = v => (v - 1) / (MAX - 1);
+  for (const k of ['a', 'b']) {
+    const [lo, hi] = cfg[k], r = ranges[k];
+    r.fill.style.left = 'calc(' + THUMB / 2 + 'px + (100% - ' + THUMB + 'px) * ' + f(lo) + ')';
+    r.fill.style.width = 'calc((100% - ' + THUMB + 'px) * ' + (f(hi) - f(lo)) + ')';
+    r.thumbs.forEach((t, i) => {
+      const v = i ? hi : lo;
+      t.style.left = 'calc((100% - ' + THUMB + 'px) * ' + f(v) + ')';
+      t.setAttribute('aria-valuenow', v);
+    });
+    $(k + '-val').textContent = lo === hi ? String(lo) : lo + ' – ' + hi;
   }
-  for (let n = 1; n <= MAX; n++) {
-    hRow[n].className = 'h' + (n >= a0 && n <= a1 ? ' on' : '');
-    hCol[n].className = 'h' + (n >= b0 && n <= b1 ? ' on' : '');
-  }
-  sel.style.gridArea = (a0 + 1) + ' / ' + (b0 + 1) + ' / ' + (a1 + 2) + ' / ' + (b1 + 2);
-  $('a0').textContent = a0; $('a1').textContent = a1; $('b0').textContent = b0; $('b1').textContent = b1;
-  const n = (a1 - a0 + 1) * (b1 - b0 + 1);
-  $('start-n').textContent = n + (n > 1 ? ' multiplications' : ' multiplication');
-  grid.setAttribute('aria-label', 'Zone choisie : premier nombre de ' + a0 + ' à ' + a1 + ', deuxième nombre de ' + b0 + ' à ' + b1);
   $('swap').checked = cfg.swap;
   store.set('tables.cfg', cfg);
 }
 function paintLast() {
   $('last').hidden = !last;
   if (!last) return;
-  const pct = Math.round(100 * last.ok / last.n);
-  $('last-sum').textContent = last.n + (last.n > 1 ? ' réponses, ' : ' réponse, ') + last.ok + (last.ok > 1 ? ' justes' : ' juste') + ' (' + pct + ' %)'
-    + (last.avg ? ', ' + sec(last.avg) + ' en moyenne' : '') + ', meilleure série ' + last.best + '.';
-  $('last-todo').textContent = last.missed.length ? 'À revoir : ' + last.missed.map(k => k.replace('x', ' × ')).join(', ') : '';
+  const missed = last.missed.slice(0, 4).map(k => k.replace('x', ' × ')).join(', ') + (last.missed.length > 4 ? '…' : '');
+  $('last').textContent = 'Dernière séance : ' + last.ok + ' / ' + last.n + (last.avg ? ' · ' + sec(last.avg) : '')
+    + (missed ? '\nÀ revoir : ' + missed : '');
+  $('last').style.whiteSpace = 'pre-line';
 }
-document.querySelectorAll('.st').forEach(btn => btn.addEventListener('click', () => {
-  const k = btn.dataset.k, i = +btn.dataset.i, v = cfg[k].slice();
-  v[i] = Math.min(MAX, Math.max(1, v[i] + +btn.dataset.d));
-  if (v[0] > v[1]) v[1 - i] = v[i];           // le minimum pousse le maximum, et inversement
-  cfg[k] = v; paint();
-}));
-document.querySelectorAll('.chip').forEach(chip => chip.addEventListener('click', () => {
-  cfg.a = chip.dataset.a.split(',').map(Number); cfg.b = chip.dataset.b.split(',').map(Number); paint();
-}));
 $('swap').addEventListener('change', e => { cfg.swap = e.target.checked; paint(); });
-let wipeArmed = 0;
-$('wipe').addEventListener('click', () => {
-  if (!wipeArmed) {
-    $('wipe').textContent = 'Touche encore pour tout effacer';
-    wipeArmed = setTimeout(() => { wipeArmed = 0; $('wipe').textContent = 'Effacer ma progression'; }, 4000);
-    return;
-  }
-  clearTimeout(wipeArmed); wipeArmed = 0;
-  stats = {}; last = null; store.set('tables.stats', stats); store.set('tables.last', last);
-  $('wipe').textContent = 'Effacer ma progression'; paint(); paintLast();
-});
 
 /* ── Séance ── */
 function show(playing) { $('home').hidden = playing; $('play').hidden = !playing; window.scrollTo(0, 0); }
@@ -315,12 +244,11 @@ function next() {
   cur = { a, b, k: key(a, b), ans: a * b };
   buf = ''; lock = false;
   $('q-text').innerHTML = a + '<i>×</i>' + b;
-  $('q-note').textContent = ''; $('q-note').className = 'note';
   paintAnswer();
   t0 = performance.now();
 }
-function paintAnswer() { const e = $('q-ans'); e.textContent = buf || '?'; e.className = 'ans' + (buf ? '' : ' empty'); }
-function paintScore() { $('s-ok').textContent = sess.ok; $('s-n').textContent = sess.n; $('s-streak').textContent = sess.streak; }
+function paintAnswer() { const e = $('q-ans'); e.textContent = buf; e.className = 'ans'; }
+function paintScore() { $('score').textContent = sess.n ? sess.ok + ' / ' + sess.n : ''; }
 function press(d) {
   if (lock || !cur) return;
   buf += d; paintAnswer();
@@ -330,23 +258,21 @@ function check(gaveUp) {
   lock = true;
   const ms = performance.now() - t0, good = !gaveUp && +buf === cur.ans, fast = ms < FAST;
   const s = stats[cur.k] || (stats[cur.k] = { n: 0, ok: 0, run: 0, ms: 0 });
-  const ans = $('q-ans'), note = $('q-note');
+  const ans = $('q-ans');
   s.n++; sess.n++;
   if (good) {
     s.ok++; s.run = fast ? s.run + 1 : 0;
     if (ms < 20000) { s.ms = Math.round(s.ms ? s.ms * .6 + ms * .4 : ms); sess.tsum += ms; sess.tn++; }
     sess.ok++; sess.streak++; sess.best = Math.max(sess.best, sess.streak);
-    ans.className = 'ans ok'; note.className = 'note ok';
-    note.textContent = (fast ? 'Juste' : 'Juste, mais lent') + ' · ' + sec(ms);
-    timer = setTimeout(next, fast ? 450 : 900);
+    ans.className = 'ans ok';                       // juste : la réponse passe au vert
+    timer = setTimeout(next, 400);
   } else {
     s.run = 0; sess.streak = 0;
     if (!sess.missed.includes(cur.k)) sess.missed.push(cur.k);
     sess.due = sess.due.filter(x => key(x.q[0], x.q[1]) !== cur.k);
     sess.due.push({ at: sess.i + 2, q: [cur.a, cur.b] });
-    ans.textContent = cur.ans; ans.className = 'ans bad'; note.className = 'note bad';
-    note.textContent = (gaveUp || !buf ? '' : 'Tu as écrit ' + buf + '. ') + cur.a + ' × ' + cur.b + ' = ' + cur.ans;
-    timer = setTimeout(next, 2200);
+    ans.textContent = cur.ans; ans.className = 'ans bad';   // faux : la bonne réponse s'affiche en rouge
+    timer = setTimeout(next, 1800);
   }
   store.set('tables.stats', stats); paintScore();
 }
@@ -381,8 +307,7 @@ function boot() {
   if (c) cfg = { a: clampRange(c.a), b: clampRange(c.b), swap: c.swap !== false };
   stats = store.get('tables.stats', {}) || {};
   last = store.get('tables.last', null);
-  try { $('date').textContent = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); } catch {}
-  buildGrid(); paint(); paintLast();
+  paint(); paintLast();
 }
 boot();
 // Hors ligne : le service worker met l'appli en cache dès la première visite.
