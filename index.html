@@ -17,10 +17,13 @@
 <style>
 :root{ /* Épuré : fond uni, police système, une seule couleur d'accent. Rien à l'écran qui ne serve pas. */
   color-scheme:light;
-  --bg:#fff; --text:#1d1d1f; --muted:#6e6e73; --fill:#e9e9eb; --accent:#0071e3; --ok:#248a3d; --bad:#d70015; --on:#34c759; --warn:#ff9500;
+  --bg:#fff; --text:#1d1d1f; --muted:#6e6e73; --fill:#e9e9eb; --accent:#0071e3; --ok:#248a3d; --bad:#d70015; --on:#34c759;
+  /* Code couleur de la grille : rouge, ambre, vert. Trio vérifié pour rester distinct en cas de daltonisme, et doublé par la forme. */
+  --p-bad:#d7263d; --p-slow:#f5a300; --p-good:#14a58b;
 }
 @media (prefers-color-scheme:dark){:root{color-scheme:dark;
-  --bg:#000; --text:#f5f5f7; --muted:#98989d; --fill:#2c2c2e; --accent:#0a84ff; --ok:#30d158; --bad:#ff453a; --on:#30d158; --warn:#ff9f0a}}
+  --bg:#000; --text:#f5f5f7; --muted:#98989d; --fill:#2c2c2e; --accent:#0a84ff; --ok:#30d158; --bad:#ff453a; --on:#30d158;
+  --p-bad:#d7263d; --p-slow:#e07b00; --p-good:#00b894}}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--text);
   font:17px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;
@@ -36,17 +39,21 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;touch-actio
 /* ── Réglages ── */
 h1{margin:0 0 22px;font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
 /* La table : la zone choisie est encadrée, chaque case montre où en est la multiplication. */
-.grid{display:grid;grid-template-columns:16px repeat(12,1fr);gap:2px;width:min(100%,36vh);margin:0 auto}
+.grid{display:grid;grid-template-columns:16px repeat(12,1fr);gap:2px;width:min(100%,36vh);margin:0 auto;touch-action:pan-y}
 .grid .h{font-size:10px;line-height:1;color:var(--muted);display:grid;place-items:center;font-variant-numeric:tabular-nums}
 .grid .h.on{color:var(--text);font-weight:700}
 .c{aspect-ratio:1;border-radius:3px;background:var(--fill);opacity:.5}
-.c.in{opacity:1}
-.c.l1{background:var(--warn);border-radius:50%}
-.c.l2{background:var(--on)}
+.c.in,.c.l1,.c.l2,.c.l3,.c.l4{opacity:1}
+.c.l1{background:var(--p-bad);border-radius:2px;transform:rotate(45deg) scale(.7)}   /* à revoir : losange rouge */
+.c.l2{background:var(--p-slow);border-radius:50%}                                   /* lent : rond ambre */
+.c.l3{background:var(--p-good);border-radius:2px;transform:scale(.5)}               /* rapide : petit carré vert */
+.c.l4{background:var(--p-good)}                                                     /* acquis : carré vert plein */
 .sel{border:2px solid var(--accent);border-radius:7px;margin:-4px;pointer-events:none}
-.legend{display:flex;justify-content:center;gap:14px;margin:12px 0 22px;padding:0;list-style:none;font-size:12px;color:var(--muted)}
+.legend,.info{height:16px;margin:12px 0 22px;font-size:12px;line-height:16px;color:var(--muted)}
+.legend{display:flex;justify-content:center;gap:11px;padding:0;list-style:none;white-space:nowrap}
 .legend li{display:flex;align-items:center;gap:5px}
 .legend .c{width:9px;opacity:1}
+.info{text-align:center;color:var(--text);font-variant-numeric:tabular-nums}
 .field{margin-bottom:18px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .row output{color:var(--muted);font-variant-numeric:tabular-nums}
@@ -93,11 +100,14 @@ footer{margin-top:auto;padding-top:24px}
   <h1>Tables</h1>
 
   <div class="grid" id="grid" role="img"></div>
-  <ul class="legend">
-    <li><i class="c"></i>pas encore vu</li>
-    <li><i class="c l1"></i>à consolider</li>
-    <li><i class="c l2"></i>acquis</li>
+  <ul class="legend" id="legend">
+    <li><i class="c"></i>pas vu</li>
+    <li><i class="c l1"></i>à revoir</li>
+    <li><i class="c l2"></i>lent</li>
+    <li><i class="c l3"></i>rapide</li>
+    <li><i class="c l4"></i>acquis</li>
   </ul>
+  <p class="info" id="info" hidden aria-live="polite"></p>
 
   <section class="field">
     <div class="row"><span id="a-name">Premier nombre</span><output id="a-val">6 – 9</output></div>
@@ -171,8 +181,21 @@ let sess = null, cur = null, buf = '', lock = false, t0 = 0, timer = 0;
 
 const key = (a, b) => a <= b ? a + 'x' + b : b + 'x' + a;
 const sec = ms => (ms / 1000).toFixed(1).replace('.', ',') + ' s';
-// 0 = pas encore vu, 1 = à consolider, 2 = acquis (3 réponses justes de suite en moins de 3 s)
-const level = k => { const s = stats[k]; return !s || !s.n ? 0 : s.run >= 3 ? 2 : 1; };
+// Où en est une multiplication :
+//   0 pas vu · 1 à revoir (erreur récente) · 2 lent (juste, mais en plus de 3 s)
+//   3 rapide (juste et rapide, à confirmer) · 4 acquis (3 réponses justes et rapides de suite)
+const ERR = 0.2;       // au-dessus de ce taux d'erreur récent, la case reste rouge
+const LABELS = ['pas encore vu', 'à revoir', 'lent', 'rapide', 'acquis'];
+const WEIGHT = [3, 7, 5, 2, 1];   // plus une multiplication pose problème, plus elle sort souvent
+// Taux d'erreur récent : chaque réponse compte pour 40 %, le passé pour 60 %.
+// Une erreur met donc la case au rouge, et il faut deux réponses justes pour en sortir.
+const errRate = s => s.e ?? (s.n ? 1 - s.ok / s.n : 0);
+const level = k => {
+  const s = stats[k];
+  if (!s || !s.n) return 0;
+  if (errRate(s) >= ERR) return 1;
+  return s.run >= 3 ? 4 : s.run >= 1 ? 3 : 2;
+};
 
 /* ── La table : zone choisie et progression ── */
 const grid = $('grid'), cells = {}, hRow = {}, hCol = {};
@@ -184,9 +207,26 @@ function buildGrid() {
     grid.append(e); return e;
   };
   for (let n = 1; n <= MAX; n++) { hCol[n] = add(n, 1, n + 1, 'h'); hRow[n] = add(n, n + 1, 1, 'h'); }
-  for (let a = 1; a <= MAX; a++) for (let b = 1; b <= MAX; b++) cells[a + '_' + b] = add('', a + 1, b + 1, 'c');
+  for (let a = 1; a <= MAX; a++) for (let b = 1; b <= MAX; b++) {
+    const c = cells[a + '_' + b] = add('', a + 1, b + 1, 'c');
+    c.dataset.a = a; c.dataset.b = b;
+  }
   sel = document.createElement('span'); sel.className = 'sel'; grid.append(sel);
 }
+// Toucher une case (ou glisser le doigt sur la grille) affiche son détail à la place de la légende.
+let infoTimer = 0;
+function inspect(e) {
+  const c = document.elementFromPoint(e.clientX, e.clientY);
+  if (!c || !c.dataset.a) return;
+  const a = +c.dataset.a, b = +c.dataset.b, k = key(a, b), s = stats[k];
+  $('info').textContent = a + ' × ' + b + ' · ' + LABELS[level(k)]
+    + (s && s.n ? ' · ' + s.ok + ' / ' + s.n + (s.ms ? ' · ' + sec(s.ms) : '') : '');
+  $('legend').hidden = true; $('info').hidden = false;
+  clearTimeout(infoTimer);
+  infoTimer = setTimeout(() => { $('info').hidden = true; $('legend').hidden = false; }, 3000);
+}
+grid.addEventListener('pointerdown', inspect);
+grid.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || e.buttons) inspect(e); });
 function paintGrid() {
   const [a0, a1] = cfg.a, [b0, b1] = cfg.b;
   for (let a = 1; a <= MAX; a++) for (let b = 1; b <= MAX; b++) {
@@ -279,7 +319,7 @@ function pick() {
   for (let a = cfg.a[0]; a <= cfg.a[1]; a++) for (let b = cfg.b[0]; b <= cfg.b[1]; b++) {
     const k = key(a, b);
     if (k === sess.prev && !single) continue;
-    const s = stats[k], w = !s || !s.n ? 3 : s.run >= 3 ? 1 : s.ok < s.n ? 6 : 4;
+    const w = WEIGHT[level(k)];
     total += w; pool.push([a, b, w]);
   }
   let r = Math.random() * total;
@@ -309,6 +349,7 @@ function check(gaveUp) {
   const ms = performance.now() - t0, good = !gaveUp && +buf === cur.ans, fast = ms < FAST;
   const s = stats[cur.k] || (stats[cur.k] = { n: 0, ok: 0, run: 0, ms: 0 });
   const ans = $('q-ans');
+  s.e = +(errRate(s) * .6 + (good ? 0 : .4)).toFixed(3);
   s.n++; sess.n++;
   if (good) {
     s.ok++; s.run = fast ? s.run + 1 : 0;
