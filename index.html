@@ -6,8 +6,8 @@
 <title>Tables de multiplication</title>
 <meta name="description" content="Entraînement aux tables de multiplication : deux intervalles, un pavé numérique, un chronomètre.">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/app-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/app-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tables">
@@ -85,6 +85,7 @@ footer{margin-top:auto;padding-top:24px}
 .ans{height:1.15em;font-size:clamp(48px,16vw,88px);font-weight:600;letter-spacing:-.02em;line-height:1.15;color:var(--accent);font-variant-numeric:tabular-nums}
 .ans.ok{color:var(--ok)}
 .ans.bad{color:var(--bad)}
+.ans.hint{color:var(--muted)}
 .pad{--k:min(78px,21vw,10.5vh);display:grid;grid-template-columns:repeat(3,var(--k));justify-content:center;
   gap:calc(var(--k)*.19) calc(var(--k)*.32)}
 .pad button{width:var(--k);height:var(--k);border-radius:50%;background:var(--fill);font-size:calc(var(--k)*.42);
@@ -150,7 +151,7 @@ footer{margin-top:auto;padding-top:24px}
     <button type="button" data-d="1">1</button><button type="button" data-d="2">2</button><button type="button" data-d="3">3</button>
     <button type="button" data-d="4">4</button><button type="button" data-d="5">5</button><button type="button" data-d="6">6</button>
     <button type="button" data-d="7">7</button><button type="button" data-d="8">8</button><button type="button" data-d="9">9</button>
-    <button type="button" class="aux" data-act="skip">Passer</button>
+    <button type="button" class="aux" data-act="reveal" aria-label="Montrer la réponse">Réponse</button>
     <button type="button" data-d="0">0</button>
     <button type="button" class="aux" data-act="del" aria-label="Effacer le dernier chiffre">
       <svg width="28" height="22" viewBox="0 0 28 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 1.5h14a3 3 0 0 1 3 3v13a3 3 0 0 1-3 3h-14L1.5 11z"/><path d="M13 7.5l7 7M20 7.5l-7 7"/></svg>
@@ -178,6 +179,7 @@ let cfg = { a: [6, 9], b: [6, 9], swap: true };
 let stats = {};        // "6x7" → { n: essais, ok: justes, run: justes rapides de suite, ms: temps moyen }
 let last = null;       // résumé de la dernière séance
 let sess = null, cur = null, buf = '', lock = false, t0 = 0, timer = 0;
+let stale = false;     // vrai quand la zone de réponse affiche une erreur ou la solution, à effacer à la prochaine saisie
 
 const key = (a, b) => a <= b ? a + 'x' + b : b + 'x' + a;
 const sec = ms => (ms / 1000).toFixed(1).replace('.', ',') + ' s';
@@ -332,40 +334,61 @@ function next() {
   sess.i++; sess.prev = key(a, b);
   if (cfg.swap && Math.random() < .5) [a, b] = [b, a];
   cur = { a, b, k: key(a, b), ans: a * b };
-  buf = ''; lock = false;
+  buf = ''; lock = false; stale = false;
   $('q-text').innerHTML = a + '<i>×</i>' + b;
   paintAnswer();
   t0 = performance.now();
 }
 function paintAnswer() { const e = $('q-ans'); e.textContent = buf; e.className = 'ans'; }
 function paintScore() { $('score').textContent = sess.n ? sess.ok + ' / ' + sess.n : ''; }
+// Règle : la seule façon de passer à la suite est de taper la bonne réponse.
+// Une réponse fausse passe au rouge puis s'efface, sans montrer la solution ; la question reste.
+// Le bouton « Réponse » affiche la solution, qu'il faut ensuite taper soi-même.
 function press(d) {
   if (lock || !cur) return;
+  if (stale) erase();                    // ce qui est affiché (erreur ou solution) laisse la place à la nouvelle saisie
   buf += d; paintAnswer();
-  if (buf.length >= String(cur.ans).length) check(false);   // validation automatique au dernier chiffre
+  if (buf.length >= String(cur.ans).length) check();   // validation automatique au dernier chiffre
 }
-function check(gaveUp) {
-  lock = true;
-  const ms = performance.now() - t0, good = !gaveUp && +buf === cur.ans, fast = ms < FAST;
+function erase() { clearTimeout(timer); stale = false; buf = ''; paintAnswer(); }
+// Enregistre le résultat de la question. Seul le premier essai compte : une question ratée
+// reste ratée, même si la bonne réponse est tapée ensuite.
+function record(good) {
+  const ms = performance.now() - t0, fast = ms < FAST;
   const s = stats[cur.k] || (stats[cur.k] = { n: 0, ok: 0, run: 0, ms: 0 });
-  const ans = $('q-ans');
   s.e = +(errRate(s) * .6 + (good ? 0 : .4)).toFixed(3);
   s.n++; sess.n++;
   if (good) {
     s.ok++; s.run = fast ? s.run + 1 : 0;
     if (ms < 20000) { s.ms = Math.round(s.ms ? s.ms * .6 + ms * .4 : ms); sess.tsum += ms; sess.tn++; }
     sess.ok++; sess.streak++; sess.best = Math.max(sess.best, sess.streak);
-    ans.className = 'ans ok';                       // juste : la réponse passe au vert
-    timer = setTimeout(next, 400);
   } else {
     s.run = 0; sess.streak = 0;
     if (!sess.missed.includes(cur.k)) sess.missed.push(cur.k);
     sess.due = sess.due.filter(x => key(x.q[0], x.q[1]) !== cur.k);
-    sess.due.push({ at: sess.i + 2, q: [cur.a, cur.b] });
-    ans.textContent = cur.ans; ans.className = 'ans bad';   // faux : la bonne réponse s'affiche en rouge
-    timer = setTimeout(next, 1800);
+    sess.due.push({ at: sess.i + 2, q: [cur.a, cur.b] });   // elle reviendra deux questions plus tard
   }
   store.set('tables.stats', stats); paintScore();
+}
+function check() {
+  if (+buf === cur.ans) {
+    lock = true;
+    if (!cur.failed) record(true);
+    $('q-ans').className = 'ans ok';                 // juste : vert, puis question suivante
+    timer = setTimeout(next, 400);
+  } else {
+    if (!cur.failed) record(false);
+    cur.failed = true; stale = true;
+    $('q-ans').className = 'ans bad';                // faux : rouge, sans donner la solution
+    timer = setTimeout(erase, 900);
+  }
+}
+function reveal() {
+  if (lock || !cur) return;
+  if (!cur.failed) record(false);
+  cur.failed = true;
+  clearTimeout(timer); buf = ''; stale = true;       // la solution reste affichée jusqu'au prochain chiffre tapé
+  const e = $('q-ans'); e.textContent = cur.ans; e.className = 'ans hint';
 }
 function quit() {
   clearTimeout(timer);
@@ -377,18 +400,17 @@ function quit() {
 }
 $('start').addEventListener('click', start);
 $('quit').addEventListener('click', quit);
-$('q').addEventListener('click', () => { if (lock && sess) next(); });   // toucher la question passe à la suivante
+const backspace = () => { if (lock) return; if (stale) erase(); else { buf = buf.slice(0, -1); paintAnswer(); } };
 $('pad').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.d) press(b.dataset.d);
-  else if (lock) return;
-  else if (b.dataset.act === 'del') { buf = buf.slice(0, -1); paintAnswer(); }
-  else if (b.dataset.act === 'skip') check(true);
+  else if (b.dataset.act === 'del') backspace();
+  else if (b.dataset.act === 'reveal') reveal();
 });
 addEventListener('keydown', e => {
   if (!sess) return;
   if (/^\d$/.test(e.key)) press(e.key);
-  else if (e.key === 'Backspace' && !lock) { buf = buf.slice(0, -1); paintAnswer(); }
+  else if (e.key === 'Backspace') backspace();
   else if (e.key === 'Escape') quit();
 });
 

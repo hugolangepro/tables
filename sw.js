@@ -1,15 +1,15 @@
 // Service worker : garde l'appli en cache pour qu'elle s'ouvre sans réseau.
 // Stratégie : on répond tout de suite depuis le cache, et on rafraîchit le cache
 // en arrière-plan quand il y a du réseau. Une mise à jour apparaît donc au lancement suivant.
-const CACHE = 'tables-v2';
+const CACHE = 'tables-v3';
 const ASSETS = [
   './',
   'index.html',
   'manifest.webmanifest',
-  'icons/icon-192.png',
-  'icons/icon-512.png',
-  'icons/icon-maskable-512.png',
-  'icons/apple-touch-icon.png'
+  'icons/app-192.png',
+  'icons/app-512.png',
+  'icons/app-maskable-512.png',
+  'icons/app-180.png'
 ];
 
 self.addEventListener('install', event => {
